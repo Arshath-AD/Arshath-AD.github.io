@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ReactLenis } from '@studio-freight/react-lenis';
+import { ReactLenis, useLenis } from '@studio-freight/react-lenis';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
@@ -11,26 +11,36 @@ import CustomCursor from './components/CustomCursor';
 import MobileSidebar from './components/MobileSidebar';
 import './animations.css';
 
-function App() {
-    // Smooth scrolling for anchor links logic
+/* ─── Consistent anchor scrolling via Lenis ──────────────── */
+const AnchorSmoothScroll = () => {
+    const lenis = useLenis();
+
     useEffect(() => {
         const handleSmoothScroll = (e) => {
             const target = e.target.closest('a[href^="#"]');
-            if (target) {
-                e.preventDefault();
-                const id = target.getAttribute('href');
-                const element = document.querySelector(id);
-                if (element) {
-                    element.scrollIntoView({ behavior: 'smooth' });
-                }
+            if (!target) return;
+            const id = target.getAttribute('href');
+            if (!id || id === '#') return;
+            const element = document.querySelector(id);
+            if (!element) return;
+            e.preventDefault();
+            if (lenis) {
+                lenis.scrollTo(id);
+            } else {
+                element.scrollIntoView({ behavior: 'smooth' });
             }
         };
         document.addEventListener('click', handleSmoothScroll);
         return () => document.removeEventListener('click', handleSmoothScroll);
-    }, []);
+    }, [lenis]);
 
+    return null;
+};
+
+function App() {
     return (
         <ReactLenis root options={{ lerp: 0.08, smoothWheel: true }}>
+            <AnchorSmoothScroll />
             <CustomCursor />
             <MobileSidebar />
             <Navbar />

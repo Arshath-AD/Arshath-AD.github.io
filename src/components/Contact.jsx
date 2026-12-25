@@ -39,7 +39,7 @@ const links = [
         label: 'Send Email',
         title: 'EMAIL',
         desc: "Let's talk about ideas, opportunities, or just collaborating on something cool.",
-        href: 'mailto:arshathad2006@gmail.com',
+        href: 'mailto:iamarshathad@gmail.com',
         Icon: EmailIcon,
         cardColor: '#ef4444', // Red Header
         accent: '#ffffff', // White button
@@ -103,7 +103,9 @@ const Contact = () => (
 
                 {/* Cards Container */}
                 <div className="contact-cards-container">
-                    {links.map((link, index) => (
+                    {links.map((link, index) => {
+                        const isExternal = !link.href.startsWith('mailto:');
+                        return (
                         <motion.div
                             key={link.title}
                             className="contact-card"
@@ -129,8 +131,8 @@ const Contact = () => (
                                 <Magnetic>
                                     <motion.a
                                         href={link.href}
-                                        target="_blank"
-                                        rel="noreferrer"
+                                        target={isExternal ? '_blank' : undefined}
+                                        rel={isExternal ? 'noreferrer' : undefined}
                                         aria-label={link.ariaLabel}
                                         className="social-btn"
                                         style={{
@@ -155,7 +157,8 @@ const Contact = () => (
                                 </Magnetic>
                             </div>
                         </motion.div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 {/* Bottom Note */}

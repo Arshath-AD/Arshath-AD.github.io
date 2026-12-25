@@ -19,6 +19,12 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
     plugins: [react()],
     base: '/',
+    // Isolate PostCSS config to prevent Vite from loading parent directory configs
+    css: {
+        postcss: {
+            plugins: [],
+        },
+    },
     build: {
         // Target modern browsers for smaller bundle (no IE11 polyfills)
         target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],

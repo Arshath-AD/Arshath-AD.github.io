@@ -15,8 +15,6 @@ const MobileSidebar = () => {
     const [activeSection, setActiveSection] = useState('top');
     const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 640);
 
-    console.log("MobileSidebar Rendered. isMobile:", isMobile, "innerWidth:", window.innerWidth);
-
     useEffect(() => {
         const onResize = () => setIsMobile(window.innerWidth <= 640);
         window.addEventListener('resize', onResize);
@@ -73,21 +71,22 @@ const MobileSidebar = () => {
     };
 
     return (
-        <div 
+        <nav
             className="m-sidebar"
             aria-label="Section navigation"
         >
             {sections.map((sec) => (
-                <div
+                <button
                     key={sec.id}
+                    type="button"
                     onClick={() => handleLineClick(sec.id)}
                     className={`m-sidebar-line ${activeSection === sec.id ? 'active' : ''}`}
-                    role="button"
-                    tabIndex={0}
+                    style={{ padding: 0, appearance: 'none' }}
                     aria-label={`Scroll to ${sec.label}`}
+                    aria-current={activeSection === sec.id ? 'true' : undefined}
                 />
             ))}
-        </div>
+        </nav>
     );
 };
 

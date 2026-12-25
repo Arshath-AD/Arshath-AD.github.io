@@ -1,12 +1,7 @@
-/* Hide default cursor to allow the dynamic CustomCursor to be the only pointer visible */
-* {
-    cursor: none !important;
-}
-
-/* Restore cursor on mobile where CustomCursor is not active */
-@media (pointer: coarse) {
+/* Hide default cursor only where the dynamic CustomCursor is active */
+@media (hover: hover) and (pointer: fine) {
     * {
-        cursor: auto !important;
+        cursor: none !important;
     }
 }
 

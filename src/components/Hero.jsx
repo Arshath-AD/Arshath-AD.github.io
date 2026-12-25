@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
+import { useLenis } from '@studio-freight/react-lenis';
 
 /* ─── Shared animation variants ──────────────────────────── */
 const containerVariants = {
@@ -105,13 +106,13 @@ const AvatarPicture = ({ className, width, height, style, ...rest }) => (
         />
         <img
             src="/assets/images/avatar-720.png"
-            alt="Arshath Ahamed – CS student and developer"
+            alt="Arshath Ahamed – final-year B.Sc IT & Data Science student and developer"
             title="Arshath Ahamed – Portfolio Photo"
             className={className}
             width={width}
             height={height}
             loading="eager"
-            fetchpriority="high"
+            fetchPriority="high"
             decoding="sync"
             style={style}
             {...rest}
@@ -148,7 +149,7 @@ const MobileHero = () => (
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'inline', verticalAlign: 'middle', marginRight: '5px' }}>
                         <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" />
                     </svg>
-                    Computer Science Grad
+                    Final-Year B.Sc IT &amp; DS
                 </div>
                 <p className="m-hero-tagline">
                     Currently debugging my life.<br />Every day is a breakpoint.
@@ -365,6 +366,7 @@ const AvatarBubbles = ({ isScrolled }) => {
 
 /* ─── Desktop Hero ────────────────────────────────────────── */
 const DesktopHero = () => {
+    const lenis = useLenis();
     const { scrollY } = useScroll();
     const [isScrolled, setIsScrolled] = useState(false);
 
@@ -389,7 +391,7 @@ const DesktopHero = () => {
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'inline', verticalAlign: 'text-bottom', marginRight: '6px' }}>
                             <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" />
                         </svg>
-                        Computer Science Grad
+                        Final-Year B.Sc IT &amp; DS
                     </motion.p>
                     <motion.p variants={textVariants} className="hero-desc">Currently debugging my life. Every day is a breakpoint.</motion.p>
                     <motion.div variants={textVariants} className="hero-btns">
@@ -435,7 +437,11 @@ const DesktopHero = () => {
                     transition={{ type: 'spring', stiffness: 300, damping: 20 }}
                     whileHover="hover"
                     whileTap={{ scale: 0.95 }}
-                    onClick={() => { if (isScrolled) window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                    onClick={() => {
+                        if (!isScrolled) return;
+                        if (lenis) lenis.scrollTo(0);
+                        else window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
                 >
                     <AvatarBubbles isScrolled={isScrolled} />
                     <AvatarPicture
