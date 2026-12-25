@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, useScroll, useMotionValueEvent, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { useLenis } from '@studio-freight/react-lenis';
 
 /* ─── Shared animation variants ──────────────────────────── */
@@ -84,41 +84,100 @@ const AnimatedHeadline = () => {
 };
 
 /**
- * Responsive image element for the avatar.
- * Uses <picture> + WebP srcset for optimal format selection.
- * - loading="eager" + fetchpriority="high" → browser prioritizes this as LCP.
- * - decoding="sync" ensures it doesn't delay the first frame paint.
- * - Explicit width/height prevents Cumulative Layout Shift (CLS).
+ * Layered Hero Visual Composition:
+ * - Background artwork (`hero-bg.webp`) with slow organic drift + subtle rotation/scale.
+ * - Transparent foreground cutout (`hero-fg.webp`) floating independently above it.
+ * - Optional restrained mouse parallax on fine-pointer desktop devices (disabled on touch
+ *   and when `prefers-reduced-motion: reduce` is enabled).
  */
-const AvatarPicture = ({ className, width, height, style, ...rest }) => (
-    <picture>
-        {/* WebP: served to all modern browsers (Chrome, Firefox, Edge, Safari 14+) */}
-        <source
-            type="image/webp"
-            srcSet="/assets/images/avatar-300.webp 300w, /assets/images/avatar-720.webp 720w"
-            sizes="(max-width: 640px) 136px, 352px"
-        />
-        {/* Fallback PNG for older browsers */}
-        <source
-            type="image/png"
-            srcSet="/assets/images/avatar-300.png 300w, /assets/images/avatar-720.png 720w"
-            sizes="(max-width: 640px) 136px, 352px"
-        />
-        <img
-            src="/assets/images/avatar-720.png"
-            alt="Arshath Ahamed – final-year B.Sc IT & Data Science student and developer"
-            title="Arshath Ahamed – Portfolio Photo"
-            className={className}
-            width={width}
-            height={height}
-            loading="eager"
-            fetchPriority="high"
-            decoding="sync"
-            style={style}
-            {...rest}
-        />
-    </picture>
-);
+const HeroComposition = ({ className = '', interactive = true, isScrolled = false }) => {
+    const containerRef = useRef(null);
+    const pointerX = useMotionValue(0);
+    const pointerY = useMotionValue(0);
+
+    const smoothX = useSpring(pointerX, { stiffness: 120, damping: 20, mass: 0.4 });
+    const smoothY = useSpring(pointerY, { stiffness: 120, damping: 20, mass: 0.4 });
+
+    // Distinct parallax intensities: background moves subtly, foreground responds more for depth
+    const bgX = useTransform(smoothX, [-0.5, 0.5], [10, -10]);
+    const bgY = useTransform(smoothY, [-0.5, 0.5], [8, -8]);
+    const fgX = useTransform(smoothX, [-0.5, 0.5], [-22, 22]);
+    const fgY = useTransform(smoothY, [-0.5, 0.5], [-16, 16]);
+
+    useEffect(() => {
+        if (!interactive || isScrolled) {
+            pointerX.set(0);
+            pointerY.set(0);
+            return;
+        }
+        const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!canHover || reducedMotion) return;
+
+        const handleMouseMove = (e) => {
+            const el = containerRef.current;
+            if (!el) return;
+            const rect = el.getBoundingClientRect();
+            const normX = Math.max(-0.5, Math.min(0.5, (e.clientX - rect.left) / rect.width - 0.5));
+            const normY = Math.max(-0.5, Math.min(0.5, (e.clientY - rect.top) / rect.height - 0.5));
+            pointerX.set(normX);
+            pointerY.set(normY);
+        };
+
+        const handleMouseLeave = () => {
+            pointerX.set(0);
+            pointerY.set(0);
+        };
+
+        window.addEventListener('mousemove', handleMouseMove, { passive: true });
+        document.addEventListener('mouseleave', handleMouseLeave);
+        return () => {
+            window.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseleave', handleMouseLeave);
+        };
+    }, [interactive, isScrolled, pointerX, pointerY]);
+
+    return (
+        <div
+            ref={containerRef}
+            className={`hero-composition${isScrolled ? ' is-scrolled' : ''}${className ? ` ${className}` : ''}`}
+        >
+            {/* Background Artwork Layer */}
+            <motion.div className="hero-layer-parallax hero-layer-bg" style={interactive && !isScrolled ? { x: bgX, y: bgY } : undefined}>
+                <div className="hero-bg-motion">
+                    <img
+                        src="/assets/images/hero-bg.webp"
+                        alt=""
+                        aria-hidden="true"
+                        className="hero-bg-img"
+                        width={1080}
+                        height={1080}
+                        loading="eager"
+                        fetchPriority="high"
+                        decoding="sync"
+                    />
+                </div>
+            </motion.div>
+
+            {/* Transparent Foreground Subject Layer */}
+            <motion.div className="hero-layer-parallax hero-layer-fg" style={interactive && !isScrolled ? { x: fgX, y: fgY } : undefined}>
+                <div className="hero-fg-motion">
+                    <img
+                        src="/assets/images/hero-fg.webp"
+                        alt="Arshath Ahamed – final-year B.Sc IT & Data Science student and developer"
+                        title="Arshath Ahamed – Portfolio Photo"
+                        className="hero-fg-img"
+                        width={1080}
+                        height={1080}
+                        loading="eager"
+                        fetchPriority="high"
+                        decoding="sync"
+                    />
+                </div>
+            </motion.div>
+        </div>
+    );
+};
 
 /* ─── Mobile Hero ─────────────────────────────────────────── */
 const MobileHero = () => (
@@ -129,13 +188,9 @@ const MobileHero = () => (
             initial="hidden"
             animate="visible"
         >
-            {/* Avatar */}
-            <motion.div variants={textVariants} className="m-avatar-wrap">
-                <AvatarPicture
-                    className="m-avatar"
-                    width={200}
-                    height={200}
-                />
+            {/* Layered Hero Composition */}
+            <motion.div variants={textVariants} className="m-hero-composition-wrap">
+                <HeroComposition interactive={false} />
             </motion.div>
 
             {/* Name */}
@@ -421,22 +476,22 @@ const DesktopHero = () => {
                         position: isScrolled ? 'fixed' : 'relative',
                         top: isScrolled ? '0.5rem' : 'auto',
                         right: isScrolled ? '1.5rem' : 'auto',
-                        width: isScrolled ? '8.5rem' : '100%',
-                        maxWidth: isScrolled ? '8.5rem' : '22rem',
+                        width: isScrolled ? '7.5rem' : '100%',
+                        maxWidth: isScrolled ? '7.5rem' : '27rem',
                         zIndex: isScrolled ? 9999 : 1,
                         margin: isScrolled ? 0 : 'auto',
                         cursor: isScrolled ? 'pointer' : 'default',
                         willChange: 'transform',
                     }}
                     variants={{
-                        initial: { opacity: 0, y: 50 },
-                        hover: { scale: 1.05, rotate: 3, transition: { type: 'spring', stiffness: 300, damping: 20 } }
+                        initial: { opacity: 0, y: 40 },
+                        hover: { scale: 1.02, transition: { type: 'spring', stiffness: 280, damping: 22 } }
                     }}
                     initial="initial"
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 22 }}
                     whileHover="hover"
-                    whileTap={{ scale: 0.95 }}
+                    whileTap={isScrolled ? { scale: 0.95 } : undefined}
                     onClick={() => {
                         if (!isScrolled) return;
                         if (lenis) lenis.scrollTo(0);
@@ -444,19 +499,7 @@ const DesktopHero = () => {
                     }}
                 >
                     <AvatarBubbles isScrolled={isScrolled} />
-                    <AvatarPicture
-                        className="hero-img"
-                        width={352}
-                        height={352}
-                        style={{
-                            width: '100%',
-                            height: isScrolled ? '8.5rem' : 'auto',
-                            maxWidth: isScrolled ? '8.5rem' : '22rem',
-                            boxShadow: isScrolled ? '5px 5px 0px 0px #000' : '10px 10px 0px 0px #000',
-                            padding: isScrolled ? '0.25rem' : '0.625rem',
-                            objectFit: 'cover',
-                        }}
-                    />
+                    <HeroComposition interactive={true} isScrolled={isScrolled} />
                 </motion.div>
             </div>
         </header>

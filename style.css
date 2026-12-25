@@ -734,27 +734,130 @@ a {
     flex: 1;
     display: flex;
     justify-content: center;
+    align-items: center;
     position: relative;
 }
 
-.hero-img {
-    max-width: 20rem;
-    /* Reduced from 24rem */
+/* ─── Layered Hero Composition (Background Artwork + Transparent Cutout) ─── */
+.hero-composition {
+    position: relative;
     width: 100%;
     aspect-ratio: 1 / 1;
-    object-fit: cover;
-    border: var(--border-width) solid var(--border-color);
-    box-shadow: 10px 10px 0px 0px #000;
-    transition: transform 0.3s;
-    background: var(--card-bg);
-    backdrop-filter: blur(15px);
-    -webkit-backdrop-filter: blur(15px);
-    padding: 10px;
-    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    user-select: none;
 }
 
-.hero-img:hover {
-    transform: rotate(2deg) scale(1.02);
+.hero-layer-parallax {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform;
+    pointer-events: none;
+}
+
+.hero-layer-bg {
+    z-index: 1;
+}
+
+.hero-layer-fg {
+    z-index: 2;
+}
+
+.hero-bg-motion {
+    width: 90%;
+    height: 90%;
+    border-radius: 42% 58% 53% 47% / 46% 41% 59% 54%;
+    border: 10px solid #ffffff;
+    box-shadow: 0 0 0 var(--border-width) var(--border-color);
+    overflow: hidden;
+    animation: hero-bg-drift 14s ease-in-out infinite;
+    will-change: transform, border-radius;
+}
+
+.hero-bg-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.hero-fg-motion {
+    width: 106%;
+    height: 106%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    animation: hero-fg-float 6.8s ease-in-out infinite;
+    will-change: transform;
+}
+
+.hero-fg-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+    display: block;
+    filter:
+        drop-shadow(1.2px 0 0 #ffffff)
+        drop-shadow(-1.2px 0 0 #ffffff)
+        drop-shadow(0 1.2px 0 #ffffff)
+        drop-shadow(0 -1.2px 0 #ffffff)
+        drop-shadow(0.9px 0.9px 0 #ffffff)
+        drop-shadow(-0.9px -0.9px 0 #ffffff)
+        drop-shadow(0.9px -0.9px 0 #ffffff)
+        drop-shadow(-0.9px 0.9px 0 #ffffff)
+        drop-shadow(0 18px 24px rgba(17, 17, 17, 0.24));
+}
+
+.hero-composition.is-scrolled .hero-bg-motion {
+    border-radius: 50%;
+    border-width: 5px;
+    box-shadow: 0 0 0 2px var(--border-color);
+}
+
+.hero-composition.is-scrolled .hero-fg-img {
+    filter:
+        drop-shadow(0.75px 0 0 #ffffff)
+        drop-shadow(-0.75px 0 0 #ffffff)
+        drop-shadow(0 0.75px 0 #ffffff)
+        drop-shadow(0 -0.75px 0 #ffffff)
+        drop-shadow(0 6px 10px rgba(17, 17, 17, 0.28));
+}
+
+@keyframes hero-bg-drift {
+    0%, 100% {
+        transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    }
+    33% {
+        transform: translate3d(8px, -9px, 0) rotate(2deg) scale(1.02);
+    }
+    66% {
+        transform: translate3d(-7px, 7px, 0) rotate(-1.6deg) scale(0.99);
+    }
+}
+
+@keyframes hero-fg-float {
+    0%, 100% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    45% {
+        transform: translate3d(-4px, -13px, 0) rotate(-1.4deg);
+    }
+    75% {
+        transform: translate3d(3px, -5px, 0) rotate(0.9deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-bg-motion,
+    .hero-fg-motion {
+        animation: none;
+    }
 }
 
 /* --- Sections --- */
@@ -2012,23 +2115,9 @@ footer {
     }
 
     /* Avatar */
-    .m-avatar-wrap {
-        width: 8.5rem;
-        height: 8.5rem;
-        border-radius: 50%;
-        border: 3px solid var(--border-color);
-        box-shadow: 5px 5px 0 #000;
-        overflow: hidden;
+    .m-hero-composition-wrap {
+        width: min(17.5rem, 76vw);
         flex-shrink: 0;
-        background: var(--card-bg);
-    }
-
-    .m-avatar {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-        border-radius: 50%;
     }
 
     /* Name */

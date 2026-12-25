@@ -88,13 +88,10 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 
   <!-- ── LCP Hero Image Preload (highest priority) ────────── -->
-  <!-- Tells browser to start fetching the WebP hero image immediately,
+  <!-- Tells browser to start fetching the layered hero artwork immediately,
        before React even mounts, eliminating the LCP bottleneck. -->
-  <link rel="preload" as="image" type="image/webp"
-    href="/assets/images/avatar-720.webp"
-    imagesrcset="/assets/images/avatar-300.webp 300w, /assets/images/avatar-720.webp 720w"
-    imagesizes="(max-width: 640px) 136px, 352px"
-    fetchpriority="high" />
+  <link rel="preload" as="image" type="image/webp" href="/assets/images/hero-bg.webp" fetchpriority="high" />
+  <link rel="preload" as="image" type="image/webp" href="/assets/images/hero-fg.webp" fetchpriority="high" />
 
   <!-- ── Google Fonts: non-render-blocking via print trick ── -->
   <!-- Load fonts as print stylesheet (doesn't block render),
