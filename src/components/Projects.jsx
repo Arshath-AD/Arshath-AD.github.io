@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import useModalBehavior from '../hooks/useModalBehavior';
 
 /* ─── Project data ───────────────────────────────────────── */
 const projects = [
@@ -147,17 +148,27 @@ const ImageSlideshow = ({ images, size = 'lg', url }) => {
 
 const DesktopProjects = () => {
     const [activeProject, setActiveProject] = useState(null);
+    const modalRef = useRef(null);
+    const closeBtnRef = useRef(null);
+    const triggerRef = useRef(null);
 
-    useEffect(() => {
-        if (activeProject) {
-            document.body.style.overflow = 'hidden';
-            document.body.classList.add('project-modal-open');
-        } else {
-            document.body.style.overflow = 'auto';
-            document.body.classList.remove('project-modal-open');
-        }
-        return () => document.body.classList.remove('project-modal-open');
-    }, [activeProject]);
+    const openProject = useCallback((proj, e) => {
+        triggerRef.current = e.currentTarget;
+        setActiveProject(proj);
+    }, []);
+
+    const closeProject = useCallback(() => {
+        setActiveProject(null);
+    }, []);
+
+    useModalBehavior({
+        isOpen: Boolean(activeProject),
+        onClose: closeProject,
+        modalRef,
+        initialFocusRef: closeBtnRef,
+        triggerRef,
+        bodyClass: 'project-modal-open',
+    });
 
     return (
         <section id="projects" className="section projects">
@@ -175,7 +186,16 @@ const DesktopProjects = () => {
                         layoutId={`panel-container-${proj.id}`}
                         key={proj.id}
                         className={`comic-panel ${proj.themeClass}`}
-                        onClick={() => setActiveProject(proj)}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Open ${proj.title} project details`}
+                        onClick={(e) => openProject(proj, e)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                openProject(proj, e);
+                            }
+                        }}
                         whileHover="hover"
                         initial="initial"
                     >
@@ -213,14 +233,22 @@ const DesktopProjects = () => {
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            onClick={() => setActiveProject(null)}
+                            onClick={closeProject}
                         />
-                        <div className="modal-scroll-wrapper" onClick={() => setActiveProject(null)}>
+                        <div className="modal-scroll-wrapper" onClick={closeProject}>
                             {/* Floating wrapper: card + badge below */}
-                            <div className="modal-float-wrapper" onClick={(e) => e.stopPropagation()}>
+                            <div
+                                ref={modalRef}
+                                className="modal-float-wrapper"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label={`${activeProject.title} project details`}
+                                tabIndex={-1}
+                                onClick={(e) => e.stopPropagation()}
+                            >
 
                                 {/* Yellow circular close button — floats on top-right corner */}
-                                <button className="modal-close-circle" onClick={() => setActiveProject(null)} aria-label="Close">×</button>
+                                <button ref={closeBtnRef} type="button" className="modal-close-circle" onClick={closeProject} aria-label="Close">×</button>
 
                                 <motion.div
                                     layoutId={`panel-container-${activeProject.id}`}

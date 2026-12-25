@@ -64,8 +64,10 @@ const Navbar = () => {
     const [logoHovered, setLogoHovered] = useState(false);
 
     const logo = (
-        <div
+        <button
+            type="button"
             className="logo"
+            aria-label="Scroll to top"
             onClick={() => {
                 if (lenis) {
                     lenis.scrollTo(0);
@@ -81,7 +83,12 @@ const Navbar = () => {
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                overflow: 'hidden' // Masks the sliding text cleanly
+                overflow: 'hidden', // Masks the sliding text cleanly
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                color: 'inherit',
+                textAlign: 'left',
             }}
         >
             {/* Invisible spacer forces the container to be exactly the right width to fit the longest text without hardcoded pixel values */}
@@ -131,7 +138,7 @@ const Navbar = () => {
                     </motion.span>
                 )}
             </AnimatePresence>
-        </div>
+        </button>
     );
 
     return (

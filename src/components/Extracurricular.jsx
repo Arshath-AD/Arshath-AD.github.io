@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import useModalBehavior from '../hooks/useModalBehavior';
 
 /* ─── Activity data ──────────────────────────────────────── */
 const activities = [
@@ -66,7 +67,13 @@ const LazyVideo = ({ src, className, autoPlay = true, loop = true, muted = true,
 
         observer.observe(el);
         return () => observer.disconnect();
-    }, []);
+    }, [videoRef]);
+
+    useEffect(() => {
+        const el = videoRef.current;
+        if (!el || !isInView || !autoPlay || !src) return;
+        el.play().catch(() => {});
+    }, [autoPlay, isInView, src, videoRef]);
 
     return (
         <video
@@ -75,6 +82,7 @@ const LazyVideo = ({ src, className, autoPlay = true, loop = true, muted = true,
             style={style}
             src={isInView ? src : undefined}
             preload="metadata"
+            autoPlay={autoPlay && isInView}
             loop={loop}
             muted={muted}
             playsInline={playsInline}
@@ -91,7 +99,7 @@ const ThemedModalVideo = ({ src, label, className, style, refCallback }) => {
         e.stopPropagation();
         if (internalRef.current) {
             if (internalRef.current.paused) {
-                internalRef.current.play();
+                internalRef.current.play().catch(() => {});
                 setIsPlaying(true);
             } else {
                 internalRef.current.pause();
@@ -156,10 +164,57 @@ const ThemedModalVideo = ({ src, label, className, style, refCallback }) => {
     );
 };
 
+const CloseBtn = ({ onClick, buttonRef }) => (
+    <button
+        ref={buttonRef}
+        type="button"
+        onClick={onClick}
+        style={{
+            position: 'absolute', top: '0.75rem', right: '0.75rem',
+            width: '2.4rem', height: '2.4rem', borderRadius: '50%',
+            border: '2px solid #000', background: 'var(--accent-yellow)',
+            boxShadow: '3px 3px 0 #000', fontSize: '1.2rem', fontWeight: 'bold',
+            lineHeight: 1, cursor: 'pointer', display: 'flex',
+            alignItems: 'center', justifyContent: 'center', zIndex: 10,
+        }}
+        aria-label="Close preview"
+    >
+        <CloseIcon />
+    </button>
+);
+
+const photoButtonReset = {
+    display: 'block',
+    padding: 0,
+    font: 'inherit',
+    color: 'inherit',
+    textAlign: 'left',
+};
+
 /* ─── Scrapbook Root ───────────────────────────────────────── */
 const Extracurricular = () => {
     const [preview, setPreview] = useState(null);
     const modalVideoRef = useRef(null);
+    const modalRef = useRef(null);
+    const closeBtnRef = useRef(null);
+    const triggerRef = useRef(null);
+
+    const openPreview = useCallback((id, e) => {
+        triggerRef.current = e.currentTarget;
+        setPreview(id);
+    }, []);
+
+    const closePreview = useCallback(() => {
+        setPreview(null);
+    }, []);
+
+    useModalBehavior({
+        isOpen: Boolean(preview),
+        onClose: closePreview,
+        modalRef,
+        initialFocusRef: closeBtnRef,
+        triggerRef,
+    });
 
     // Auto-play the modal video when opened
     useEffect(() => {
@@ -167,23 +222,6 @@ const Extracurricular = () => {
             modalVideoRef.current.play().catch(() => {});
         }
     }, [preview]);
-
-    const CloseBtn = () => (
-        <button
-            onClick={() => setPreview(null)}
-            style={{
-                position: 'absolute', top: '0.75rem', right: '0.75rem',
-                width: '2.4rem', height: '2.4rem', borderRadius: '50%',
-                border: '2px solid #000', background: 'var(--accent-yellow)',
-                boxShadow: '3px 3px 0 #000', fontSize: '1.2rem', fontWeight: 'bold',
-                lineHeight: 1, cursor: 'pointer', display: 'flex',
-                alignItems: 'center', justifyContent: 'center', zIndex: 10,
-            }}
-            aria-label="Close preview"
-        >
-            <CloseIcon />
-        </button>
-    );
 
     return (
         <section id="extracurricular" className="section scrapbook-section" aria-label="Life outside code">
@@ -206,10 +244,16 @@ const Extracurricular = () => {
                     viewport={{ once: true }}
                 >
                     <div className="tape-top"></div>
-                    <div className="sb-photo" onClick={() => setPreview('pole')}>
+                    <button
+                        type="button"
+                        className="sb-photo"
+                        style={photoButtonReset}
+                        onClick={(e) => openPreview('pole', e)}
+                        aria-label={`Play ${activities[0].title} video`}
+                    >
                         <LazyVideo src={activities[0].videoSrc} />
                         <div className="sb-play-overlay"><PlayIcon /></div>
-                    </div>
+                    </button>
                     <div className="sb-caption-handwritten">
                         <span className="sb-label">{activities[0].date}</span><br/>
                         {activities[0].caption}
@@ -226,11 +270,17 @@ const Extracurricular = () => {
                     <div className="push-pin"></div>
                     <span className="sb-label">{activities[1].title}</span>
                     <p className="handwritten-text">{activities[1].caption}</p>
-                    <div className="sb-photo small-photo" onClick={() => setPreview('talk')}>
+                    <button
+                        type="button"
+                        className="sb-photo small-photo"
+                        style={photoButtonReset}
+                        onClick={(e) => openPreview('talk', e)}
+                        aria-label={`Play ${activities[1].title} video`}
+                    >
                         <LazyVideo src={activities[1].videoSrc} />
                         <div className="sb-play-overlay"><PlayIcon /></div>
                         <div className="tape-corner"></div>
-                    </div>
+                    </button>
                 </motion.div>
 
                 {/* 3. Toastmasters (Notebook Paper) */}
@@ -244,10 +294,16 @@ const Extracurricular = () => {
                     <span className="sb-label" style={{ boxShadow: '2px 2px 0 #a5f3c0' }}>
                         {activities[2].title}
                     </span>
-                    <div className="sb-photo" onClick={() => setPreview('toast')} style={{ height: '180px' }}>
+                    <button
+                        type="button"
+                        className="sb-photo"
+                        onClick={(e) => openPreview('toast', e)}
+                        style={{ ...photoButtonReset, height: '180px' }}
+                        aria-label={`Play ${activities[2].title} video`}
+                    >
                         <LazyVideo src={activities[2].videoSrc} />
                         <div className="sb-play-overlay"><PlayIcon /></div>
-                    </div>
+                    </button>
                     <p className="handwritten-text">{activities[2].caption}</p>
                 </motion.div>
 
@@ -259,15 +315,18 @@ const Extracurricular = () => {
                     const activeItem = activities.find(a => a.id === preview);
                     return (
                         <motion.div 
+                            ref={modalRef}
                             role="dialog"
                             aria-modal="true"
                             aria-label={`${activeItem.title} video preview`}
+                            tabIndex={-1}
+                            onClick={closePreview}
                             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                            style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(10px)', zIndex: 999999, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                            style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(10px)', zIndex: 999999, display: 'flex', justifyContent: 'center', alignItems: 'center', cursor: 'pointer' }}>
                             <motion.div 
                                 style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', pointerEvents: 'auto', width: '90%', maxWidth: '800px' }} >
-                                <CloseBtn />
-                                <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', maxHeight: '75vh', minHeight: '200px' }}>
+                                <CloseBtn onClick={closePreview} buttonRef={closeBtnRef} />
+                                <div onClick={(e) => e.stopPropagation()} style={{ position: 'relative', width: '100%', aspectRatio: '16/9', maxHeight: '75vh', minHeight: '200px', cursor: 'default' }}>
                                     <ThemedModalVideo
                                         refCallback={(node) => modalVideoRef.current = node}
                                         src={activeItem.videoSrc}
@@ -275,8 +334,8 @@ const Extracurricular = () => {
                                         style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '20px', border: '4px solid #111', boxShadow: '10px 10px 0px 0px #000', backgroundColor: '#111' }} 
                                     />
                                 </div>
-                                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-                                    style={{ background: '#fff', color: '#111', border: '3px solid #111', boxShadow: '5px 5px 0px 0px #000', padding: '0.8rem 1.5rem', borderRadius: '30px', marginTop: '2rem', textAlign: 'center' }}>
+                                <motion.div onClick={(e) => e.stopPropagation()} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+                                    style={{ background: '#fff', color: '#111', border: '3px solid #111', boxShadow: '5px 5px 0px 0px #000', padding: '0.8rem 1.5rem', borderRadius: '30px', marginTop: '2rem', textAlign: 'center', cursor: 'default' }}>
                                     <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: '1.5rem', textTransform: 'uppercase' }}>{activeItem.title}</h3>
                                     <p style={{ margin: '0.2rem 0 0 0', fontFamily: 'var(--font-ui)', fontWeight: 'bold' }}>{activeItem.date}</p>
                                 </motion.div>

@@ -7,8 +7,8 @@ const CustomCursor = () => {
     const [idlePos, setIdlePos] = useState({ x: 0, y: 0 });
 
     useEffect(() => {
-        // Only render on non-touch devices
-        if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+        // Only render on devices with a fine hover pointer (matches animations.css)
+        if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
         const canvas = canvasRef.current;
         const ctx = canvas.getContext('2d');
