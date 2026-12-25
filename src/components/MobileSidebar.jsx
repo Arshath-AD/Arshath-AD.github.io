@@ -4,8 +4,10 @@ import { useLenis } from '@studio-freight/react-lenis';
 const sections = [
     { id: 'top', label: 'Hero' },
     { id: 'about', label: 'About' },
+    { id: 'meet-me', label: 'Meet Me' },
     { id: 'skills', label: 'Skills' },
     { id: 'projects', label: 'Projects' },
+    { id: 'client-work', label: 'Client Work' },
     { id: 'extracurricular', label: 'Extra' },
     { id: 'contact', label: 'Contact' }
 ];

@@ -3,8 +3,10 @@ import { ReactLenis, useLenis } from '@studio-freight/react-lenis';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
+import MeetMe from './components/MeetMe';
 import Skills from './components/Skills';
 import Projects from './components/Projects';
+import ClientWork from './components/ClientWork';
 import Extracurricular from './components/Extracurricular';
 import Contact from './components/Contact';
 import CustomCursor from './components/CustomCursor';
@@ -46,8 +48,10 @@ function App() {
             <Navbar />
             <Hero />
             <About />
+            <MeetMe />
             <Skills />
             <Projects />
+            <ClientWork />
             <Extracurricular />
             <Contact />
         </ReactLenis>
